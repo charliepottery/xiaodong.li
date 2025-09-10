@@ -1,0 +1,15 @@
+
+# Wowchemy params (trimmed)
+site_type: "Person"
+description: "High-field superconductivity, fusion magnets, and space electric propulsion."
+author: "Xiaodong Li"
+email: "xiaodong.li@tum.de"
+show_breadcrumbs: true
+show_pagination: true
+features:
+  math: true
+  syntax_highlighter:
+    enable: true
+footer:
+  copyright:
+    notice: "© {year} Xiaodong Li · Technical University of Munich"
