@@ -29,20 +29,16 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 关键：以“传统主题”方式获取 Hugo Blox 到 themes/blox
+      # 正确获取 Hugo Blox 主题
       - name: Fetch Hugo Blox theme
         run: |
           rm -rf themes
           mkdir -p themes
-          git clone --depth 1 https://github.com/HugoBlox/hugo-blox-builder.git _blox_repo
-          # 主题目录在仓库的 modules/blox
-          mv _blox_repo/modules/blox themes/blox
-          rm -rf _blox_repo
+          git clone --depth 1 https://github.com/HugoBlox/hugo-blox-theme.git themes/blox
           echo "themes content:"
           ls -la themes
           ls -la themes/blox
 
-      # 用传统主题方式构建（不走 modules）
       - name: Build site
         run: hugo --minify --theme blox
 
