@@ -29,21 +29,20 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 用 ZIP 方式获取 Hugo Blox 主题（避免 git clone 认证问题）
+      # 用 GitHub 标准归档地址下载主题 ZIP（注意 -L）
       - name: Download & unpack Hugo Blox theme
         run: |
           rm -rf themes
           mkdir -p themes
           sudo apt-get update -y
           sudo apt-get install -y unzip
-          curl -L https://codeload.github.com/HugoBlox/hugo-blox-theme/zip/refs/heads/main -o /tmp/blox.zip
+          curl -L "https://github.com/HugoBlox/hugo-blox-theme/archive/refs/heads/main.zip" -o /tmp/blox.zip
           unzip -q /tmp/blox.zip -d /tmp
           mv /tmp/hugo-blox-theme-main themes/blox
           echo "themes content:"
           ls -la themes
           ls -la themes/blox
 
-      # 传统主题方式构建
       - name: Build site
         run: hugo --minify --theme blox
 
