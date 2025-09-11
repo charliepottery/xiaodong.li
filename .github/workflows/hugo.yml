@@ -31,44 +31,65 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 3) 优先用 actions/checkout 拉官方完整主题
-      - name: Fetch full Hugo Blox (try actions/checkout)
-        id: fetch1
+      # 3) 尝试拉取“完整 Hugo Blox 主题”
+      # 通过 git clone 先拉 hugo-blox-builder，再退而求其次 hugo-blox-theme
+      # 失败也不让整条流水线挂（continue-on-error: true）
+      - name: Fetch full Hugo Blox (robust, non-fatal)
         continue-on-error: true
-        uses: actions/checkout@v4
-        with:
-          repository: HugoBlox/hugo-blox-theme
-          path: themes/blox
-          fetch-depth: 1
-
-      # 4) 如果上一步失败/目录不完整，用 codeload.zip 兜底
-      - name: Fallback to codeload.zip if needed
-        if: ${{ steps.fetch1.outcome == 'failure' || !hashFiles('themes/blox/theme.toml') }}
         run: |
-          echo "Falling back to codeload ZIP..."
-          rm -rf themes/blox
-          mkdir -p /tmp/blox_dl themes
-          curl -L "https://codeload.github.com/HugoBlox/hugo-blox-theme/zip/refs/heads/main" -o /tmp/blox_dl/blox.zip
-          unzip -q /tmp/blox_dl/blox.zip -d /tmp/blox_dl
-          mv /tmp/blox_dl/hugo-blox-theme-main themes/blox
-          test -f themes/blox/theme.toml
-          ls -la themes/blox | head -n 50
+          set -e
+          rm -rf /tmp/hb themes/blox
+          mkdir -p themes
+          echo "Trying HugoBlox/hugo-blox-builder ..."
+          if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb 2>/dev/null; then
+            if [ -f /tmp/hb/modules/blox/theme.toml ]; then
+              mv /tmp/hb/modules/blox themes/blox
+              echo "Got theme from hugo-blox-builder."
+            else
+              echo "builder repo cloned but modules/blox not found."
+            fi
+          else
+            echo "clone builder failed."
+          fi
 
-      # 5) 如果还不行，就继续使用仓库里的本地轻量版（不阻断构建）
+          if [ ! -f themes/blox/theme.toml ]; then
+            echo "Trying HugoBlox/hugo-blox-theme ..."
+            rm -rf /tmp/hb
+            if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb 2>/dev/null; then
+              if [ -f /tmp/hb/theme.toml ]; then
+                mv /tmp/hb themes/blox
+                echo "Got theme from hugo-blox-theme."
+              else
+                echo "theme repo cloned but theme.toml not found."
+              fi
+            else
+              echo "clone theme failed."
+            fi
+          fi
+
+          if [ -f themes/blox/theme.toml ]; then
+            echo "Using full Hugo Blox theme:"
+            ls -la themes/blox | head -n 50
+          else
+            echo "Full theme not available; will use local lightweight theme in repo."
+          fi
+
+      # 4) 最终确认（只做打印，不让失败）
       - name: Verify theme finally
         run: |
           if [ -f themes/blox/theme.toml ]; then
-            echo "Using full Hugo Blox theme."
+            echo "Full theme present."
           else
-            echo "Full theme not present; using local lightweight theme as fallback."
+            echo "Full theme missing; fallback to local themes/blox (lightweight)."
             ls -la themes || true
+            ls -la themes/blox || true
           fi
 
-      # 6) 构建（无论是 full 还是 fallback）
+      # 5) 构建（无论 full/fallback，目录名都叫 blox）
       - name: Build site
         run: hugo --minify --theme blox
 
-      # 7) 上传构建产物
+      # 6) 上传产物
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
