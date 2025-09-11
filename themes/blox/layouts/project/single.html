@@ -1,0 +1,20 @@
+{{ define "main" }}
+  <article class="card">
+    <h1>{{ .Title }}</h1>
+    <div class="meta">
+      {{ with .Params.role }}{{ . }} · {{ end }}
+      {{ with .Params.year }}{{ . }}{{ end }}
+    </div>
+    {{ with .Params.cover }}
+      <img src="{{ . }}" alt="cover" style="width:100%;border-radius:12px;border:1px solid var(--border);margin:8px 0 16px 0"/>
+    {{ end }}
+    {{ .Content }}
+    {{ with .Params.links }}
+      <p style="margin-top:12px;">
+      {{ range . }}
+        <a class="badge" href="{{ .url }}">{{ .name }}</a>
+      {{ end }}
+      </p>
+    {{ end }}
+  </article>
+{{ end }}
