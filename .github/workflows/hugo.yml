@@ -18,60 +18,45 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # 1) 检出你的站点
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # 2) 安装 Hugo（extended）
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: "0.128.0"
+          hugo-version: '0.128.0'
           extended: true
 
-      # 3) 尝试拉取完整 Hugo Blox（失败也不让流水线挂）
-      - name: Fetch full Hugo Blox (robust, non-fatal)
+      # 尝试拉取完整 Hugo Blox（失败也不终止）
+      - name: Fetch Hugo Blox (best-effort)
         shell: bash
         run: |
-          set -e
-          rm -rf /tmp/hb themes/blox
+          set -euxo pipefail
+          rm -rf themes/blox /tmp/hb
           mkdir -p themes
-          echo "Trying HugoBlox/hugo-blox-builder ..."
-          if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb 2>/dev/null; then
+          # 先试 builder 仓库
+          if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb; then
             if [ -f /tmp/hb/modules/blox/theme.toml ]; then
               mv /tmp/hb/modules/blox themes/blox
-              echo "Got theme from hugo-blox-builder."
             fi
           fi
+          # 再试 theme 仓库
           if [ ! -f themes/blox/theme.toml ]; then
-            echo "Trying HugoBlox/hugo-blox-theme ..."
             rm -rf /tmp/hb
-            if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb 2>/dev/null; then
+            if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb; then
               if [ -f /tmp/hb/theme.toml ]; then
                 mv /tmp/hb themes/blox
-                echo "Got theme from hugo-blox-theme."
               fi
             fi
           fi
 
-      # 4) 打印确认
-      - name: Verify theme finally
-        shell: bash
-        run: |
-          if [ -f themes/blox/theme.toml ]; then
-            echo "Full theme present."
-          else
-            echo "Full theme missing; fallback to local themes/blox (lightweight)."
-          fi
-
-      # 5) 最后兜底：若仍缺主题，则临时写一个极简主题，保证不会红叉
-      - name: Final fallback: inject minimal theme if missing
+      # 最后兜底：仍缺主题就临时写一个最小主题，保证不红叉
+      - name: Final fallback (inject minimal theme if missing)
         shell: bash
         run: |
           if [ ! -f themes/blox/theme.toml ]; then
-            echo "Injecting temporary minimal theme as last resort..."
             mkdir -p themes/blox/layouts/_default
             printf 'name = "Temp Blox"\n' > themes/blox/theme.toml
             cat > themes/blox/layouts/_default/baseof.html <<'EOF'
@@ -82,11 +67,9 @@ jobs:
             EOF
           fi
 
-      # 6) 构建（无论是完整主题/本地轻量版/兜底临时主题，目录名都叫 blox）
       - name: Build site
         run: hugo --minify --theme blox
 
-      # 7) 上传产物
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
@@ -99,5 +82,4 @@ jobs:
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
-        id: deploy
         uses: actions/deploy-pages@v4
