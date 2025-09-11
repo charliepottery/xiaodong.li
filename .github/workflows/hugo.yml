@@ -17,19 +17,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      GOPROXY: https://proxy.golang.org,direct
-      HUGO_ENV: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.22"
 
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
@@ -37,24 +29,22 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      - name: Init & vendor Hugo modules (Hugo Blox)
+      # 关键：以“传统主题”方式获取 Hugo Blox 到 themes/blox
+      - name: Fetch Hugo Blox theme
         run: |
-          # 初始化（已存在时不报错）
-          hugo mod init github.com/charliepottery/xiaodong.li || true
-          # 显式拉取 Hugo Blox 模块（新路径）
-          hugo mod get github.com/HugoBlox/hugo-blox-builder/modules/blox@latest
-          # 整理并 vendor（生成 go.mod/go.sum，缓存到 _vendor）
-          hugo mod tidy
-          hugo mod vendor
-          echo "----- go.mod ----"; cat go.mod
-          echo "----- go.sum (tail) ----"; tail -n 50 go.sum || true
+          rm -rf themes
+          mkdir -p themes
+          git clone --depth 1 https://github.com/HugoBlox/hugo-blox-builder.git _blox_repo
+          # 主题目录在仓库的 modules/blox
+          mv _blox_repo/modules/blox themes/blox
+          rm -rf _blox_repo
+          echo "themes content:"
+          ls -la themes
+          ls -la themes/blox
 
-      - name: Build site (verbose)
-        run: |
-          hugo --minify --debug --log --logFile hugo.log
-          echo "----- hugo.log (tail) -----"
-          tail -n 200 hugo.log || true
-          ls -la public || true
+      # 用传统主题方式构建（不走 modules）
+      - name: Build site
+        run: hugo --minify --theme blox
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
