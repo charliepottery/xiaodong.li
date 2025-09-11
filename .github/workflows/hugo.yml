@@ -1,7 +1,9 @@
-name: Deploy Hugo (Wowchemy) site to Pages
+name: Build and Deploy Hugo site to GitHub Pages
+
 on:
   push:
-    branches: [ main ]
+    branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,58 +17,48 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      # 避免 Go 模块下载偶发网络问题
-      GOPROXY: https://proxy.golang.org,direct
-      HUGO_ENV: production
     steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0 }
-
-      - uses: actions/setup-go@v5
+      - name: Checkout
+        uses: actions/checkout@v4
         with:
-          go-version: '1.22'
+          fetch-depth: 0
 
-      - uses: peaceiris/actions-hugo@v3
+      # Hugo modules 依赖 Go
+      - name: Setup Go
+        uses: actions/setup-go@v5
         with:
-          hugo-version: '0.128.0'
+          go-version: "1.22"
+
+      - name: Setup Hugo
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "0.128.0"
           extended: true
 
-      - name: Show versions
+      # 初始化 & 拉取 Wowchemy 模块（若已存在不会报错）
+      - name: Prepare Hugo modules
         run: |
-          hugo version
-          go version
-
-      # 关键：初始化 + 拉取 Wowchemy 模块 + 生成 go.mod/go.sum + vendor 依赖
-      - name: Init & fetch Hugo modules
-        run: |
-          # 在站点根目录初始化（已存在时不会报错）
           hugo mod init github.com/charliepottery/xiaodong.li || true
-          # 显式拉取主题模块（确保被识别）
           hugo mod get github.com/wowchemy/wowchemy-hugo-themes/modules/wowchemy@latest
-          # 整理依赖，生成 go.sum
           hugo mod tidy
-          # 将依赖 vendor 到 ./_vendor，避免拉取失败
           hugo mod vendor
-          # 打印 go.mod/go.sum，便于调试
-          echo "----- go.mod -----"; cat go.mod
-          echo "----- go.sum (last 50 lines) -----"; tail -n 50 go.sum || true
 
-      - name: Build site (verbose)
-        run: |
-          # 生成详细日志到文件
-          hugo --minify --debug --log --logFile hugo.log
-          echo "----- hugo.log (last 200 lines) -----"
-          tail -n 200 hugo.log
+      - name: Build site
+        run: hugo --minify
 
-      - uses: actions/upload-pages-artifact@v3
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: ./public
+          path: public
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    environment: { name: github-pages, url: ${{ steps.deployment.outputs.page_url }} }
+    environment:
+      name: github-pages
     steps:
-      - id: deployment
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Deploy to GitHub Pages
+        id: deploy
         uses: actions/deploy-pages@v4
