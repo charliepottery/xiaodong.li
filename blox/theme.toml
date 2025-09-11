@@ -1,0 +1,8 @@
+name = "Hugo Blox (Minimal Placeholder)"
+license = "MIT"
+licenselink = "https://opensource.org/licenses/MIT"
+description = "A minimal placeholder of the Hugo Blox theme to unblock CI."
+homepage = "https://hugoblox.com/"
+tags = ["academic", "cards", "minimal"]
+features = ["responsive"]
+min_version = "0.80.0"
