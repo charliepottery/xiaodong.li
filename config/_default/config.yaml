@@ -1,9 +1,18 @@
-theme: "blox"
 baseURL: "https://www.xiaodong.space/"
 languageCode: "en"
 title: "Xiaodong Li"
+theme: "blox"
 paginate: 9
 enableRobotsTXT: true
+
+# 会用于首页“名片区”
+params:
+  subtitle: "Technical University of Munich"
+  hero:
+    name: "Xiaodong Li"
+    affiliation: "Technical University of Munich"
+    bio: "Principal Investigator· Applied Physics"
+    # avatar: "/img/avatar.jpg"  # 如有头像，放到 static/img/ 下并改这个路径
 
 markup:
   goldmark:
