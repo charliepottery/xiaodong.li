@@ -22,3 +22,4 @@ A project-centric academic site for **Xiaodong Li (Technical University of Munic
 ## Custom Domain (optional)
 - Put your domain (e.g., `li-xiaodong.net`) in a root `CNAME` file.
 - Configure DNS to point to GitHub Pages and enable HTTPS.
+# Xiaodong Li — Academic Project Website (Hugo + Wowchemy)
