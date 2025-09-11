@@ -31,9 +31,7 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 3) 尝试拉取“完整 Hugo Blox 主题”
-      # 通过 git clone 先拉 hugo-blox-builder，再退而求其次 hugo-blox-theme
-      # 失败也不让整条流水线挂（continue-on-error: true）
+      # 3) 尝试拉取“完整 Hugo Blox 主题”（失败不让流水线挂）
       - name: Fetch full Hugo Blox (robust, non-fatal)
         continue-on-error: true
         run: |
@@ -74,7 +72,7 @@ jobs:
             echo "Full theme not available; will use local lightweight theme in repo."
           fi
 
-      # 4) 最终确认（只做打印，不让失败）
+      # 4) 最终确认（只打印，不让失败）
       - name: Verify theme finally
         run: |
           if [ -f themes/blox/theme.toml ]; then
@@ -85,11 +83,26 @@ jobs:
             ls -la themes/blox || true
           fi
 
-      # 5) 构建（无论 full/fallback，目录名都叫 blox）
+      # 5) 最后兜底：如果还没有 themes/blox，就临时写一个最小主题
+      - name: Final fallback: inject minimal theme if missing
+        run: |
+          if [ ! -f themes/blox/theme.toml ]; then
+            echo "Injecting temporary minimal theme as last resort..."
+            mkdir -p themes/blox/layouts/_default
+            printf 'name = "Temp Blox"\n' > themes/blox/theme.toml
+            cat > themes/blox/layouts/_default/baseof.html <<'EOF'
+            <!doctype html><html><body>{{ block "main" . }}{{ end }}</body></html>
+            EOF
+            cat > themes/blox/layouts/index.html <<'EOF'
+            {{ define "main" }}<h1>{{ .Site.Title }}</h1><p>Temporary theme fallback.</p>{{ end }}
+            EOF
+          fi
+
+      # 6) 构建（无论 full/fallback，目录名都叫 blox）
       - name: Build site
         run: hugo --minify --theme blox
 
-      # 6) 上传产物
+      # 7) 上传产物
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
