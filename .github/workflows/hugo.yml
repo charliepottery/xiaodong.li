@@ -69,12 +69,12 @@ jobs:
             echo "Injecting temporary minimal theme..."
             mkdir -p themes/blox/layouts/_default
             printf 'name = "Temp Blox"\n' > themes/blox/theme.toml
-            cat > themes/blox/layouts/_default/baseof.html <<'EOF'
-            <!doctype html><html><body>{{ block "main" . }}{{ end }}</body></html>
-            EOF
-            cat > themes/blox/layouts/index.html <<'EOF'
-            {{ define "main" }}<h1>{{ .Site.Title }}</h1><p>Temporary theme fallback.</p>{{ end }}
-            EOF
+            # baseof.html
+            printf '%s\n' '<!doctype html><html><body>{{ block "main" . }}{{ end }}</body></html>' \
+              > themes/blox/layouts/_default/baseof.html
+            # index.html
+            printf '%s\n' '{{ define "main" }}<h1>{{ .Site.Title }}</h1><p>Temporary theme fallback.</p>{{ end }}' \
+              > themes/blox/layouts/index.html
           fi
 
       - name: Build site
