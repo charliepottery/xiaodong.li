@@ -29,27 +29,36 @@ jobs:
           hugo-version: '0.128.0'
           extended: true
 
-      # 尝试拉取完整 Hugo Blox（失败也不终止）
+      # 允许失败但继续：拉取完整 Hugo Blox 主题（builder -> theme）
       - name: Fetch Hugo Blox (best-effort)
         shell: bash
+        continue-on-error: true
         run: |
-          set -euxo pipefail
+          set -x
           rm -rf themes/blox /tmp/hb
           mkdir -p themes
-          # 先试 builder 仓库
-          if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb; then
-            if [ -f /tmp/hb/modules/blox/theme.toml ]; then
-              mv /tmp/hb/modules/blox themes/blox
-            fi
+
+          # 1) 先试 builder 仓库
+          git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb || true
+          if [ -f /tmp/hb/modules/blox/theme.toml ]; then
+            mv /tmp/hb/modules/blox themes/blox
           fi
-          # 再试 theme 仓库
+
+          # 2) 再试 theme 仓库
           if [ ! -f themes/blox/theme.toml ]; then
             rm -rf /tmp/hb
-            if git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb; then
-              if [ -f /tmp/hb/theme.toml ]; then
-                mv /tmp/hb themes/blox
-              fi
+            git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb || true
+            if [ -f /tmp/hb/theme.toml ]; then
+              mv /tmp/hb themes/blox
             fi
+          fi
+
+          # 打印检查结果
+          if [ -f themes/blox/theme.toml ]; then
+            echo "Full Hugo Blox theme is present:"
+            ls -la themes/blox | head -n 50
+          else
+            echo "Full theme not available; will rely on local/fallback."
           fi
 
       # 最后兜底：仍缺主题就临时写一个最小主题，保证不红叉
@@ -57,6 +66,7 @@ jobs:
         shell: bash
         run: |
           if [ ! -f themes/blox/theme.toml ]; then
+            echo "Injecting temporary minimal theme..."
             mkdir -p themes/blox/layouts/_default
             printf 'name = "Temp Blox"\n' > themes/blox/theme.toml
             cat > themes/blox/layouts/_default/baseof.html <<'EOF'
