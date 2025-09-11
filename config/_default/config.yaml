@@ -4,7 +4,6 @@ languageCode: "en"
 title: "Xiaodong Li"
 paginate: 9
 enableRobotsTXT: true
-    - path: github.com/HugoBlox/hugo-blox-builder/modules/blox
 markup:
   goldmark:
     renderer:
