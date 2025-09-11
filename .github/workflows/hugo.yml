@@ -18,19 +18,10 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      # 检出你的站点代码
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      # 直接把 ananke 主题检出到 themes/ananke（使用 GITHUB_TOKEN，免认证）
-      - name: Checkout ananke theme
-        uses: actions/checkout@v4
-        with:
-          repository: theNewDynamic/gohugo-theme-ananke
-          ref: master
-          path: themes/ananke
 
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
@@ -38,8 +29,14 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      - name: Build site
-        run: hugo --minify --theme ananke
+      - name: Verify local theme
+        run: |
+          ls -la themes || true
+          ls -la themes/blox || true
+          test -f themes/blox/theme.toml
+
+      - name: Build site (use local theme)
+        run: hugo --minify --theme blox
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
