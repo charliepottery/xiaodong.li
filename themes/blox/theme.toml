@@ -1,8 +1,1 @@
-name = "Blox Academic Lite"
-license = "MIT"
-licenselink = "https://opensource.org/licenses/MIT"
-description = "Lightweight academic cards theme inspired by Hugo Blox/Wowchemy"
-homepage = "https://hugoblox.com/"
-tags = ["academic", "portfolio", "cards", "resume"]
-features = ["responsive"]
-min_version = "0.88.0"
+name = "Temp Blox"

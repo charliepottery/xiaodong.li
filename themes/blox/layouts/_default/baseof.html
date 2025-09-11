@@ -1,16 +1,1 @@
-<!DOCTYPE html>
-<html lang="{{ .Site.LanguageCode | default "en" }}">
-  <head>
-    <meta charset="utf-8"/>
-    <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>{{ block "title" . }}{{ .Title }} | {{ .Site.Title }}{{ end }}</title>
-    <link rel="stylesheet" href="/css/style.css"/>
-  </head>
-  <body>
-    <div class="container">
-      {{ partial "header.html" . }}
-      {{ block "main" . }}{{ end }}
-      {{ partial "footer.html" . }}
-    </div>
-  </body>
-</html>
+<!doctype html><html><body>{{ block "main" . }}{{ end }}</body></html>
