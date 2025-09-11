@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: true
 
 jobs:
@@ -31,9 +31,9 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 3) 尝试拉取“完整 Hugo Blox 主题”（失败不让流水线挂）
+      # 3) 尝试拉取完整 Hugo Blox（失败也不让流水线挂）
       - name: Fetch full Hugo Blox (robust, non-fatal)
-        continue-on-error: true
+        shell: bash
         run: |
           set -e
           rm -rf /tmp/hb themes/blox
@@ -43,13 +43,8 @@ jobs:
             if [ -f /tmp/hb/modules/blox/theme.toml ]; then
               mv /tmp/hb/modules/blox themes/blox
               echo "Got theme from hugo-blox-builder."
-            else
-              echo "builder repo cloned but modules/blox not found."
             fi
-          else
-            echo "clone builder failed."
           fi
-
           if [ ! -f themes/blox/theme.toml ]; then
             echo "Trying HugoBlox/hugo-blox-theme ..."
             rm -rf /tmp/hb
@@ -57,34 +52,23 @@ jobs:
               if [ -f /tmp/hb/theme.toml ]; then
                 mv /tmp/hb themes/blox
                 echo "Got theme from hugo-blox-theme."
-              else
-                echo "theme repo cloned but theme.toml not found."
               fi
-            else
-              echo "clone theme failed."
             fi
           fi
 
-          if [ -f themes/blox/theme.toml ]; then
-            echo "Using full Hugo Blox theme:"
-            ls -la themes/blox | head -n 50
-          else
-            echo "Full theme not available; will use local lightweight theme in repo."
-          fi
-
-      # 4) 最终确认（只打印，不让失败）
+      # 4) 打印确认
       - name: Verify theme finally
+        shell: bash
         run: |
           if [ -f themes/blox/theme.toml ]; then
             echo "Full theme present."
           else
             echo "Full theme missing; fallback to local themes/blox (lightweight)."
-            ls -la themes || true
-            ls -la themes/blox || true
           fi
 
-      # 5) 最后兜底：如果还没有 themes/blox，就临时写一个最小主题
+      # 5) 最后兜底：若仍缺主题，则临时写一个极简主题，保证不会红叉
       - name: Final fallback: inject minimal theme if missing
+        shell: bash
         run: |
           if [ ! -f themes/blox/theme.toml ]; then
             echo "Injecting temporary minimal theme as last resort..."
@@ -98,7 +82,7 @@ jobs:
             EOF
           fi
 
-      # 6) 构建（无论 full/fallback，目录名都叫 blox）
+      # 6) 构建（无论是完整主题/本地轻量版/兜底临时主题，目录名都叫 blox）
       - name: Build site
         run: hugo --minify --theme blox
 
