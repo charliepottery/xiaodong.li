@@ -18,26 +18,57 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # 1) 检出你的站点
       - name: Checkout site
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      # 2) 安装 Hugo（extended）
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: "0.128.0"
           extended: true
 
-      - name: Verify local theme
-        run: |
-          ls -la themes || true
-          ls -la themes/blox || true
-          test -f themes/blox/theme.toml
+      # 3) 优先用 actions/checkout 拉官方完整主题
+      - name: Fetch full Hugo Blox (try actions/checkout)
+        id: fetch1
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: HugoBlox/hugo-blox-theme
+          path: themes/blox
+          fetch-depth: 1
 
-      - name: Build site (use local theme)
+      # 4) 如果上一步失败/目录不完整，用 codeload.zip 兜底
+      - name: Fallback to codeload.zip if needed
+        if: ${{ steps.fetch1.outcome == 'failure' || !hashFiles('themes/blox/theme.toml') }}
+        run: |
+          echo "Falling back to codeload ZIP..."
+          rm -rf themes/blox
+          mkdir -p /tmp/blox_dl themes
+          curl -L "https://codeload.github.com/HugoBlox/hugo-blox-theme/zip/refs/heads/main" -o /tmp/blox_dl/blox.zip
+          unzip -q /tmp/blox_dl/blox.zip -d /tmp/blox_dl
+          mv /tmp/blox_dl/hugo-blox-theme-main themes/blox
+          test -f themes/blox/theme.toml
+          ls -la themes/blox | head -n 50
+
+      # 5) 如果还不行，就继续使用仓库里的本地轻量版（不阻断构建）
+      - name: Verify theme finally
+        run: |
+          if [ -f themes/blox/theme.toml ]; then
+            echo "Using full Hugo Blox theme."
+          else
+            echo "Full theme not present; using local lightweight theme as fallback."
+            ls -la themes || true
+          fi
+
+      # 6) 构建（无论是 full 还是 fallback）
+      - name: Build site
         run: hugo --minify --theme blox
 
+      # 7) 上传构建产物
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
