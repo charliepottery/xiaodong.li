@@ -17,13 +17,15 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      GOPROXY: https://proxy.golang.org,direct
+      HUGO_ENV: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      # Hugo modules 依赖 Go
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
@@ -35,16 +37,28 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 初始化 & 拉取 Wowchemy 模块（若已存在不会报错）
+      - name: Show versions
+        run: |
+          hugo version
+          go version
+          echo "repo root:"; ls -la
+          echo "config dir:"; ls -la config/_default || true
+
       - name: Prepare Hugo modules
         run: |
           hugo mod init github.com/charliepottery/xiaodong.li || true
           hugo mod get github.com/wowchemy/wowchemy-hugo-themes/modules/wowchemy@latest
           hugo mod tidy
           hugo mod vendor
+          echo "----- go.mod -----"; cat go.mod || true
+          echo "----- go.sum (tail) -----"; tail -n 80 go.sum || true
 
-      - name: Build site
-        run: hugo --minify
+      - name: Build site (verbose)
+        run: |
+          hugo --minify --debug --log --logFile hugo.log
+          echo "----- hugo.log (tail) -----"
+          tail -n 200 hugo.log || true
+          echo "public dir:"; ls -la public || true
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -54,8 +68,6 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
     steps:
       - name: Configure Pages
         uses: actions/configure-pages@v5
