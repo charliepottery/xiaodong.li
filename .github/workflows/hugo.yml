@@ -18,10 +18,19 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      # 先检出你的站点仓库
+      - name: Checkout site
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      # 再把 Hugo Blox 主题检出到 themes/blox 目录（使用 GITHUB_TOKEN，免认证）
+      - name: Checkout Hugo Blox theme
+        uses: actions/checkout@v4
+        with:
+          repository: HugoBlox/hugo-blox-theme
+          ref: main
+          path: themes/blox
 
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
@@ -29,17 +38,9 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      # 用 GitHub 标准归档地址下载主题 ZIP（注意 -L）
-      - name: Download & unpack Hugo Blox theme
+      - name: Show themes
         run: |
-          rm -rf themes
-          mkdir -p themes
-          sudo apt-get update -y
-          sudo apt-get install -y unzip
-          curl -L "https://github.com/HugoBlox/hugo-blox-theme/archive/refs/heads/main.zip" -o /tmp/blox.zip
-          unzip -q /tmp/blox.zip -d /tmp
-          mv /tmp/hugo-blox-theme-main themes/blox
-          echo "themes content:"
+          ls -la
           ls -la themes
           ls -la themes/blox
 
