@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write        # 为了把 themes/blox 回写到仓库
   pages: write
   id-token: write
 
@@ -29,39 +29,36 @@ jobs:
           hugo-version: '0.128.0'
           extended: true
 
-      # 允许失败但继续：拉取完整 Hugo Blox 主题（builder -> theme）
-      - name: Fetch Hugo Blox (best-effort)
-        shell: bash
+      # 1) 先拿 builder 仓库
+      - name: Get Blox from builder (actions/checkout)
+        id: get_builder
         continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: HugoBlox/hugo-blox-builder
+          path: _hb
+
+      - name: Use builder copy if present
+        shell: bash
         run: |
-          set -x
-          rm -rf themes/blox /tmp/hb
-          mkdir -p themes
-
-          # 1) 先试 builder 仓库
-          git clone --depth=1 https://github.com/HugoBlox/hugo-blox-builder.git /tmp/hb || true
-          if [ -f /tmp/hb/modules/blox/theme.toml ]; then
-            mv /tmp/hb/modules/blox themes/blox
+          if [ -f _hb/modules/blox/theme.toml ]; then
+            rm -rf themes/blox
+            mkdir -p themes
+            mv _hb/modules/blox themes/blox
+            echo "OK_FROM=builder" >> $GITHUB_ENV
           fi
 
-          # 2) 再试 theme 仓库
-          if [ ! -f themes/blox/theme.toml ]; then
-            rm -rf /tmp/hb
-            git clone --depth=1 https://github.com/HugoBlox/hugo-blox-theme.git /tmp/hb || true
-            if [ -f /tmp/hb/theme.toml ]; then
-              mv /tmp/hb themes/blox
-            fi
-          fi
+      # 2) 如果 1) 没成功，再拿 theme 仓库
+      - name: Get Blox from theme (actions/checkout)
+        if: ${{ env.OK_FROM != 'builder' }}
+        id: get_theme
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          repository: HugoBlox/hugo-blox-theme
+          path: themes/blox
 
-          # 打印检查结果
-          if [ -f themes/blox/theme.toml ]; then
-            echo "Full Hugo Blox theme is present:"
-            ls -la themes/blox | head -n 50
-          else
-            echo "Full theme not available; will rely on local/fallback."
-          fi
-
-      # 最后兜底：仍缺主题就临时写一个最小主题，保证不红叉
+      # 3) 最后兜底：仍缺主题就写一个最小主题，保证不红叉
       - name: Final fallback (inject minimal theme if missing)
         shell: bash
         run: |
@@ -69,12 +66,26 @@ jobs:
             echo "Injecting temporary minimal theme..."
             mkdir -p themes/blox/layouts/_default
             printf 'name = "Temp Blox"\n' > themes/blox/theme.toml
-            # baseof.html
             printf '%s\n' '<!doctype html><html><body>{{ block "main" . }}{{ end }}</body></html>' \
               > themes/blox/layouts/_default/baseof.html
-            # index.html
             printf '%s\n' '{{ define "main" }}<h1>{{ .Site.Title }}</h1><p>Temporary theme fallback.</p>{{ end }}' \
               > themes/blox/layouts/index.html
+          fi
+          ls -la themes/blox || true
+
+      # 4) 如果拿到了完整主题，就回写到仓库（以后不再依赖网络）
+      - name: Vendor theme back to repo (once fetched)
+        if: ${{ hashFiles('themes/blox/theme.toml') != '' }}
+        shell: bash
+        run: |
+          set -e
+          # 若 themes/blox 是我们刚拉下来的完整主题，这里提交回仓库（带 [skip ci] 防止循环跑）
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          if ! git diff --quiet -- themes/blox; then
+            git add -f themes/blox
+            git commit -m "vendor: add/update Hugo Blox theme [skip ci]" || true
+            git push || true
           fi
 
       - name: Build site
