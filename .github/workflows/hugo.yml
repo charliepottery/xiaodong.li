@@ -17,29 +17,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      # 安装 Go（Hugo Modules 需要）
+      # Hugo Modules 需要 Go
       - uses: actions/setup-go@v5
         with:
           go-version: '1.22'
 
-      # 安装 Hugo（extended 版本）
+      # 安装 Hugo（extended）
       - uses: peaceiris/actions-hugo@v3
         with:
           hugo-version: '0.128.0'
           extended: true
 
-      # 初始化并整理 Hugo Modules（生成 go.mod / go.sum）
-      - name: Init Hugo module
+      - name: Show versions
         run: |
-          hugo mod init xiaodong.li || true
+          hugo version
+          go version
+
+      # 关键：初始化并显式拉取 Wowchemy 模块，生成 go.mod / go.sum
+      - name: Init & fetch Hugo modules
+        run: |
+          # 初始化（若已存在不会报错）
+          hugo mod init github.com/charliepottery/xiaodong.li || true
+          # 拉取主题模块（确保不会因为未引用而跳过）
+          hugo mod get github.com/wowchemy/wowchemy-hugo-themes/modules/wowchemy@latest
+          # 整理依赖并生成 go.sum
           hugo mod tidy
+          # 可选：将依赖 vendor 到仓库（避免某些 runner 拉取失败）
+          hugo mod vendor
 
-      # 构建
-      - name: Build
-        run: hugo --minify
+      - name: Build site
+        env:
+          HUGO_ENV: production
+        run: hugo --minify --printI18nWarnings --printPathWarnings --logLevel info
 
-      # 上传构建产物
       - uses: actions/upload-pages-artifact@v3
         with:
           path: ./public
