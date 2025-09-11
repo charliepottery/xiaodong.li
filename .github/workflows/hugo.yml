@@ -17,19 +17,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    env:
-      GOPROXY: https://proxy.golang.org,direct
-      HUGO_ENV: production
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: "1.22"
 
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
@@ -37,28 +29,18 @@ jobs:
           hugo-version: "0.128.0"
           extended: true
 
-      - name: Show versions
+      # 关键：以“传统主题”方式获取 Wowchemy 到 themes/wowchemy
+      - name: Fetch Wowchemy theme
         run: |
-          hugo version
-          go version
-          echo "repo root:"; ls -la
-          echo "config dir:"; ls -la config/_default || true
+          mkdir -p themes
+          git clone --depth 1 https://github.com/wowchemy/wowchemy-hugo-themes.git _wowchemy_repo
+          mv _wowchemy_repo/modules/wowchemy themes/wowchemy
+          rm -rf _wowchemy_repo
+          ls -la themes/wowchemy
 
-      - name: Prepare Hugo modules
-        run: |
-          hugo mod init github.com/charliepottery/xiaodong.li || true
-          hugo mod get github.com/wowchemy/wowchemy-hugo-themes/modules/wowchemy@latest
-          hugo mod tidy
-          hugo mod vendor
-          echo "----- go.mod -----"; cat go.mod || true
-          echo "----- go.sum (tail) -----"; tail -n 80 go.sum || true
-
-      - name: Build site (verbose)
-        run: |
-          hugo --minify --debug --log --logFile hugo.log
-          echo "----- hugo.log (tail) -----"
-          tail -n 200 hugo.log || true
-          echo "public dir:"; ls -la public || true
+      # 构建时显式指定 theme=wowchemy（避免模块模式）
+      - name: Build site
+        run: hugo --minify --theme wowchemy
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
