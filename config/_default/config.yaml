@@ -1,9 +1,10 @@
-theme: "ananke"
-baseURL: "https://your-username.github.io/"
+theme: "blox"
+baseURL: "https://www.xiaodong.space/"
 languageCode: "en"
 title: "Xiaodong Li"
 paginate: 9
 enableRobotsTXT: true
+
 markup:
   goldmark:
     renderer:
@@ -13,5 +14,6 @@ markup:
   tableOfContents:
     startLevel: 2
     endLevel: 4
+
 outputs:
   home: ["HTML", "RSS", "JSON"]
