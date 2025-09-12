@@ -26,13 +26,11 @@ jobs:
       - name: Setup Hugo
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: "latest"
+          hugo-version: latest
           extended: true
 
       - name: Build
-        run: hugo --minify --verbose --printI18nWarnings --printPathWarnings --printUnusedTemplates
-
-
+        run: hugo --minify -L debug --printI18nWarnings --printPathWarnings --printUnusedTemplates
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -42,9 +40,10 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Configure Pages
-        uses: actions/configure-pages@v5
       - name: Deploy to GitHub Pages
-        id: deploy
+        id: deployment
         uses: actions/deploy-pages@v4
