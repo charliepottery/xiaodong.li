@@ -30,8 +30,10 @@ jobs:
           extended: true
 
       - name: Build
-        # 不再强制 --theme blox，让 Hugo 读取 config/_default/config.yaml 里的 theme
-        run: hugo --minify
+        run: |
+          hugo --minify --log --verbose \
+               --printI18nWarnings --printPathWarnings --printUnusedTemplates
+
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
