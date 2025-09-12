@@ -30,9 +30,8 @@ jobs:
           extended: true
 
       - name: Build
-        run: |
-          hugo --minify --log --verbose \
-               --printI18nWarnings --printPathWarnings --printUnusedTemplates
+        run: hugo --minify --verbose --printI18nWarnings --printPathWarnings --printUnusedTemplates
+
 
 
       - name: Upload artifact
