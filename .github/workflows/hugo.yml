@@ -33,7 +33,7 @@ jobs:
         run: hugo version && hugo env
 
       - name: Build
-        run: hugo --minify -L debug
+        run: hugo --minify -logLevel debug
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
