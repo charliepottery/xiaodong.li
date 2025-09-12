@@ -2,7 +2,8 @@ baseURL: "https://www.xiaodong.space/"
 languageCode: "en"
 title: "Xiaodong Li"
 theme: "cleanwhite"
-paginate: 10
+pagination:
+  pagerSize: 10
 enableRobotsTXT: true
 
 params:
