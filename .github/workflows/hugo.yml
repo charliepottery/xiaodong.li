@@ -32,8 +32,12 @@ jobs:
       - name: Hugo version
         run: hugo version && hugo env
 
+      # ✅ 关键：使用 bash + 手打 ASCII 短横线，最小命令
       - name: Build
-        run: hugo --minify -logLevel debug
+        shell: bash
+        run: |
+          set -euxo pipefail
+          hugo --minify
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
@@ -49,7 +53,6 @@ jobs:
     steps:
       - name: Configure Pages
         uses: actions/configure-pages@v5
-
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
