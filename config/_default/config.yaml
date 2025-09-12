@@ -2,13 +2,70 @@ baseURL: "https://www.xiaodong.space/"
 languageCode: "en"
 title: "Xiaodong Li"
 theme: "cleanwhite"
+
+# Hugo 0.128+ 新写法（替代 paginate）
 pagination:
   pagerSize: 10
+
 enableRobotsTXT: true
+
+# 常用分类
+taxonomies:
+  category: categories
+  tag: tags
+
+# 友好链接结构（可按需修改）
+permalinks:
+  post: /post/:slug/
+  page: /:slug/
+
+# 顶部导航（需要对应的内容文件存在，如 /about/、/publication/、/project/）
+menu:
+  main:
+    - name: Home
+      url: /
+      weight: 1
+    - name: About
+      url: /about/
+      weight: 2
+    - name: Publications
+      url: /publication/
+      weight: 3
+    - name: Projects
+      url: /project/
+      weight: 4
+    - name: Blog
+      url: /post/
+      weight: 5
 
 params:
   author: "Xiaodong Li"
   subtitle: "Technical University of Munich"
-  description: "Principal Investigator · Applied Physics"
-  # header_image: "img/home-bg.jpg"   # 可放一张首页顶图到 static/img/ 后再启用
-  # avatar: "img/avatar.jpg"          # 头像同理，放 static/img/ 再启用
+  description: "PhD candidate · Computer Vision / Robotics"
+  keywords: ["computer vision", "robotics", "TUM", "Xiaodong Li"]
+
+  # 如需封面图/头像，把图片放到 static/img/ 后再取消注释
+  # header_image: "img/home-bg.jpg"
+  # avatar: "img/avatar.jpg"
+
+  # 社交（按需填写，留空或删除不会报错）
+  social:
+    github: "charliepottery"
+    google_scholar: ""     # 你的 Google Scholar 用户 ID
+    linkedin: ""           # linkedin 用户名或完整路径
+    twitter: ""            # X/Twitter 用户名（不带 @）
+
+# 构建与渲染细节（常用安全设置）
+markup:
+  goldmark:
+    renderer:
+      unsafe: true      # 允许 Markdown 中渲染原生 HTML
+  tableOfContents:
+    startLevel: 2
+    endLevel: 4
+  highlight:
+    noClasses: false    # 语法高亮用 CSS 类，便于主题样式控制
+
+# 输出（主页生成 HTML 与 RSS）
+outputs:
+  home: ["HTML", "RSS"]
