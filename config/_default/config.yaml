@@ -1,28 +1,13 @@
 baseURL: "https://www.xiaodong.space/"
 languageCode: "en"
 title: "Xiaodong Li"
-theme: "blox"
-paginate: 9
+theme: "cleanwhite"
+paginate: 10
 enableRobotsTXT: true
 
-# 首页“名片区”
 params:
+  author: "Xiaodong Li"
   subtitle: "Technical University of Munich"
-  hero:
-    name: "Xiaodong Li"
-    affiliation: "Technical University of Munich"
-    bio: "Principal Investigator · Applied Physics"
-    # avatar: "/img/avatar.jpg"  # 有头像时放 static/img/ 并改路径
-
-markup:
-  goldmark:
-    renderer:
-      unsafe: true
-  highlight:
-    noClasses: false
-  tableOfContents:
-    startLevel: 2
-    endLevel: 4
-
-outputs:
-  home: ["HTML", "RSS", "JSON"]
+  description: "Principal Investigator · Applied Physics"
+  # header_image: "img/home-bg.jpg"   # 可放一张首页顶图到 static/img/ 后再启用
+  # avatar: "img/avatar.jpg"          # 头像同理，放 static/img/ 再启用
