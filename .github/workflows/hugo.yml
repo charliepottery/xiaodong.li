@@ -29,8 +29,10 @@ jobs:
           hugo-version: latest
           extended: true
 
+      - name: Hugo version
+        run: hugo version && hugo env
       - name: Build
-        run: hugo --minify -L debug --printI18nWarnings --printPathWarnings --printUnusedTemplates
+        run: hugo --minify -L debug
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
